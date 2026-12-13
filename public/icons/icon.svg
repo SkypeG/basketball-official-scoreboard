@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Basketball Official Scoreboard">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f172a" />
+      <stop offset="1" stop-color="#020617" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#f97316" stop-opacity="0.28" />
+      <stop offset="1" stop-color="#f97316" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)" />
+  <circle cx="256" cy="256" r="300" fill="url(#glow)" />
+  <circle cx="256" cy="256" r="150" fill="#f97316" stroke="#fdba74" stroke-width="5" />
+  <g stroke="#180f08" stroke-width="8" fill="none" stroke-linecap="round">
+    <line x1="256" y1="106" x2="256" y2="406" />
+    <line x1="106" y1="256" x2="406" y2="256" />
+    <path d="M 163 163 A 132 150 0 0 1 349 163" />
+    <path d="M 163 349 A 132 150 0 0 0 349 349" />
+  </g>
+  <g stroke="#38bdf8" stroke-width="4" stroke-linecap="round">
+    <line x1="31" y1="481" x2="154" y2="481" />
+    <line x1="358" y1="481" x2="481" y2="481" />
+  </g>
+</svg>
