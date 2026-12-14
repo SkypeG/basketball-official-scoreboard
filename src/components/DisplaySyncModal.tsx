@@ -1,50 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { INFO_PATH, getWsUrl } from '../utils/liveSync';
+import {
+  LIVE_ROOM_EVENT,
+  buildDisplayUrl,
+  getLiveRoomId,
+} from '../utils/liveSync';
 import { useTranslation } from '../utils/i18n';
-
-function isLocalHost(hostname: string): boolean {
-  return (
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    hostname === '::1' ||
-    hostname === '[::1]'
-  );
-}
-
-async function resolveDisplayUrl(): Promise<string> {
-  const url = new URL(window.location.href);
-  url.search = '';
-  url.hash = '';
-  url.searchParams.set('mode', 'display');
-
-  if (isLocalHost(url.hostname)) {
-    try {
-      const response = await fetch(INFO_PATH, { cache: 'no-store' });
-      if (response.ok) {
-        const info = (await response.json()) as {
-          lanAddress?: string | null;
-          port?: number;
-        };
-        if (info.lanAddress) {
-          url.hostname = info.lanAddress;
-          if (info.port) url.port = String(info.port);
-        }
-      }
-    } catch {
-    }
-  }
-
-  return url.toString();
-}
-
-function buildLocalDisplayUrl(): string {
-  const url = new URL(window.location.href);
-  url.search = '';
-  url.hash = '';
-  url.searchParams.set('mode', 'display');
-  return url.toString();
-}
 
 export default function DisplaySyncModal({
   onClose,
@@ -52,22 +13,21 @@ export default function DisplaySyncModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [displayUrl, setDisplayUrl] = useState('');
-  const [localDisplayUrl] = useState(buildLocalDisplayUrl);
+  const [room, setRoom] = useState(getLiveRoomId);
   const [copied, setCopied] = useState(false);
 
+  const displayUrl = buildDisplayUrl(room);
+
   useEffect(() => {
-    let cancelled = false;
-    void resolveDisplayUrl().then((url) => {
-      if (!cancelled) setDisplayUrl(url);
-    });
-    return () => {
-      cancelled = true;
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      if (detail) setRoom(detail);
     };
+    window.addEventListener(LIVE_ROOM_EVENT, handler);
+    return () => window.removeEventListener(LIVE_ROOM_EVENT, handler);
   }, []);
 
   const copyLink = useCallback(async () => {
-    if (!displayUrl) return;
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(displayUrl);
@@ -89,8 +49,8 @@ export default function DisplaySyncModal({
   }, [displayUrl]);
 
   const openDisplay = useCallback(() => {
-    window.open(localDisplayUrl, '_blank', 'noopener,noreferrer');
-  }, [localDisplayUrl]);
+    window.open(displayUrl, '_blank', 'noopener,noreferrer');
+  }, [displayUrl]);
 
   return (
     <div
@@ -126,22 +86,27 @@ export default function DisplaySyncModal({
         <div className="flex flex-col gap-4 p-5">
           <div className="flex flex-col items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-5">
             <div className="rounded-2xl bg-white p-3">
-              {displayUrl ? (
-                <QRCodeSVG
-                  value={displayUrl}
-                  size={220}
-                  level="M"
-                  marginSize={2}
-                  bgColor="#ffffff"
-                  fgColor="#020617"
-                />
-              ) : (
-                <div className="h-[220px] w-[220px] animate-pulse rounded-lg bg-slate-200" />
-              )}
+              <QRCodeSVG
+                value={displayUrl}
+                size={220}
+                level="M"
+                marginSize={2}
+                bgColor="#ffffff"
+                fgColor="#020617"
+              />
             </div>
             <p className="text-center text-[11px] text-slate-500">
               {t('scanHint')}
             </p>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+              {t('roomCode')}
+            </span>
+            <span className="clock-num text-2xl font-black tracking-[0.25em] text-emerald-200">
+              {room}
+            </span>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -159,8 +124,7 @@ export default function DisplaySyncModal({
               <button
                 type="button"
                 onClick={copyLink}
-                disabled={!displayUrl}
-                className="rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-xs font-semibold text-slate-300 transition-colors hover:border-slate-600 hover:text-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-xs font-semibold text-slate-300 transition-colors hover:border-slate-600 hover:text-slate-100"
               >
                 {copied ? t('copied') : t('copyLink')}
               </button>
@@ -177,10 +141,8 @@ export default function DisplaySyncModal({
 
           <ul className="flex flex-col gap-1.5 text-[11px] text-slate-500">
             <li>· {t('sameDeviceHint')}</li>
-            <li>· {t('lanHint')}</li>
-            <li className="truncate font-mono text-[10px] text-slate-600">
-              {getWsUrl()}
-            </li>
+            <li>· {t('p2pHint')}</li>
+            <li>· {t('p2pRoomHint')}</li>
           </ul>
         </div>
       </div>

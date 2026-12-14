@@ -2,17 +2,17 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { StateStorage } from 'zustand/middleware';
 
-export const GAME_CLOCK_DEFAULT = 10 * 60;
+export const GAME_CLOCK_DEFAULT = 7 * 60;
 export const SHOT_CLOCK_LONG = 24;
 export const SHOT_CLOCK_SHORT = 14;
 
-export const REGULATION_QUARTERS = 4;
+export const REGULATION_QUARTERS = 2;
 export const FOUL_BONUS_LIMIT_DEFAULT = 5;
 export const TIMEOUTS_FIRST_HALF_DEFAULT = 2;
 export const TIMEOUTS_SECOND_HALF_DEFAULT = 3;
 export const TIMEOUTS_OVERTIME_DEFAULT = 1;
 
-export const QUARTER_MINUTES_DEFAULT = 10;
+export const QUARTER_MINUTES_DEFAULT = 7;
 export const OVERTIME_MINUTES_DEFAULT = 5;
 
 export const TEAM_NAMES_DEFAULT = { home: 'Home', away: 'Away' } as const;
@@ -690,7 +690,7 @@ export const useGameStore = create<GameStore>()(
 
       resetGame: () =>
         set((state) => ({
-          gameClock: state.quarterMinutes * 60,
+          gameClock: QUARTER_MINUTES_DEFAULT * 60,
           shotClock: SHOT_CLOCK_LONG,
           isGameClockRunning: false,
           isShotClockRunning: false,
@@ -698,14 +698,32 @@ export const useGameStore = create<GameStore>()(
           away: createTeam(state.timeoutsFirstHalf),
           possession: 'home',
           period: 1,
+          regulationQuarters: REGULATION_QUARTERS,
+          quarterMinutes: QUARTER_MINUTES_DEFAULT,
           events: [],
           undoStack: [],
         })),
     }),
     {
       name: PERSIST_KEY,
-      version: 1,
+      version: 2,
       storage: createJSONStorage<PersistedGameState>(() => throttledStorage),
+      migrate: (persistedState, version) => {
+        const state = persistedState as Partial<PersistedGameState>;
+        if (version < 2) {
+          if (state.regulationQuarters === 4) {
+            state.regulationQuarters = REGULATION_QUARTERS;
+            state.period = Math.min(state.period ?? 1, REGULATION_QUARTERS);
+          }
+          if (state.quarterMinutes === 10) {
+            state.quarterMinutes = QUARTER_MINUTES_DEFAULT;
+            if (state.gameClock === 10 * 60) {
+              state.gameClock = QUARTER_MINUTES_DEFAULT * 60;
+            }
+          }
+        }
+        return state as PersistedGameState;
+      },
       partialize: (state): PersistedGameState => ({
         gameClock: state.gameClock,
         shotClock: state.shotClock,

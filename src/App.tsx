@@ -38,31 +38,10 @@ const SOUNDBOARD_ITEMS: { name: SoundName; hint: string }[] = [
   { name: 'defenseBeat', hint: 'D-Fence' },
   { name: 'refereeWhistle', hint: 'Wasit' },
   { name: 'crowdCheer', hint: 'Sorak' },
-  { name: 'score', hint: 'Auto: +2 / +3' },
+  { name: 'score', hint: 'Auto: +1 / +2 / +3' },
 ];
 
 const SMART_SOUNDS = new Set<SoundName>(['organCharge', 'defenseBeat']);
-
-function Zone({
-  title,
-  children,
-  className = '',
-}: {
-  title: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <section
-      className={`flex min-h-0 min-w-0 flex-col rounded-2xl border border-slate-800 bg-slate-900/70 ${className}`}
-    >
-      <header className="truncate border-b border-slate-800 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-slate-400">
-        {title}
-      </header>
-      <div className="flex flex-1 flex-col justify-center gap-3 p-4">{children}</div>
-    </section>
-  );
-}
 
 function ControlButton({
   children,
@@ -82,7 +61,7 @@ function ControlButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`min-h-[2.75rem] rounded-xl border px-3 py-3 text-sm font-semibold leading-tight transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+      className={`min-h-[2.5rem] rounded-xl border px-2 py-1.5 text-xs font-bold leading-tight transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
         active
           ? 'border-amber-400 bg-amber-400/15 text-amber-300'
           : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700 hover:text-slate-100'
@@ -96,11 +75,11 @@ function ControlButton({
 type ScoreTone = 'one' | 'two' | 'three' | 'minus';
 
 const SCORE_TONE_CLASSES: Record<ScoreTone, string> = {
-  one: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:border-emerald-400 hover:text-emerald-200',
-  two: 'border-sky-500/40 bg-sky-500/10 text-sky-300 hover:border-sky-400 hover:text-sky-200',
+  one: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 active:bg-emerald-500/25 hover:border-emerald-400 hover:text-emerald-200',
+  two: 'border-sky-500/40 bg-sky-500/10 text-sky-300 active:bg-sky-500/25 hover:border-sky-400 hover:text-sky-200',
   three:
-    'border-violet-500/40 bg-violet-500/10 text-violet-300 hover:border-violet-400 hover:text-violet-200',
-  minus: 'border-red-500/40 bg-red-500/10 text-red-300 hover:border-red-400 hover:text-red-200',
+    'border-violet-500/40 bg-violet-500/10 text-violet-300 active:bg-violet-500/25 hover:border-violet-400 hover:text-violet-200',
+  minus: 'border-red-500/40 bg-red-500/10 text-red-300 active:bg-red-500/25 hover:border-red-400 hover:text-red-200',
 };
 
 function ScoreButton({
@@ -116,7 +95,7 @@ function ScoreButton({
     <button
       type="button"
       onClick={onClick}
-      className={`min-h-[2.75rem] rounded-xl border px-2 py-2.5 text-sm font-bold transition-colors ${SCORE_TONE_CLASSES[tone]}`}
+      className={`min-h-[3.25rem] rounded-xl border px-1 py-2 text-lg font-black transition-colors select-none ${SCORE_TONE_CLASSES[tone]}`}
     >
       {children}
     </button>
@@ -151,6 +130,176 @@ function NumberField({
         className="w-16 shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-center text-sm font-semibold text-slate-100 outline-none focus:border-amber-400"
       />
     </label>
+  );
+}
+
+function TeamStats({ side }: { side: TeamSide }) {
+  const { t } = useTranslation();
+  const team = useGameStore((state) => state[side]);
+  const foulBonusLimit = useGameStore((state) => state.foulBonusLimit);
+  const addTeamFoul = useGameStore((state) => state.addTeamFoul);
+  const removeTeamFoul = useGameStore((state) => state.removeTeamFoul);
+  const useTimeout = useGameStore((state) => state.useTimeout);
+  const restoreTimeout = useGameStore((state) => state.restoreTimeout);
+  const [open, setOpen] = useState(false);
+
+  const bonus = team.fouls >= foulBonusLimit;
+
+  return (
+    <div className="rounded-xl border border-slate-800 bg-slate-950/60">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        className="flex w-full items-center justify-between gap-1 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500"
+        aria-expanded={open}
+      >
+        <span className="flex items-center gap-1">
+          {t('teamFoul')}
+          <span
+            className={`rounded-full px-1.5 py-0.5 text-[11px] ${
+              bonus ? 'bg-red-500/20 text-red-300' : 'text-slate-200'
+            }`}
+          >
+            {team.fouls}
+          </span>
+          {bonus ? <span className="text-red-400">{t('bonus')}</span> : null}
+        </span>
+        <span className="flex items-center gap-1">
+          {t('timeout')}
+          <span className="rounded-full bg-sky-500/10 px-1.5 py-0.5 text-[11px] text-sky-300">
+            {team.timeouts}
+          </span>
+          <span className="text-slate-400">{open ? '▾' : '▸'}</span>
+        </span>
+      </button>
+
+      {open ? (
+        <div className="grid grid-cols-2 gap-1.5 border-t border-slate-800 p-1.5">
+          <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/60 p-1">
+            <button
+              type="button"
+              onClick={() => removeTeamFoul(side)}
+              className="min-h-[2.25rem] min-w-[2.25rem] rounded-lg bg-slate-800 text-base font-bold text-slate-300"
+            >
+              −
+            </button>
+            <span
+              className={`clock-num flex-1 text-center text-xl font-bold ${
+                bonus ? 'text-red-400' : 'text-slate-200'
+              }`}
+            >
+              {team.fouls}
+            </span>
+            <button
+              type="button"
+              onClick={() => addTeamFoul(side)}
+              className="min-h-[2.25rem] min-w-[2.25rem] rounded-lg bg-slate-800 text-base font-bold text-slate-200"
+            >
+              +
+            </button>
+          </div>
+          <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/60 p-1">
+            <button
+              type="button"
+              onClick={() => useTimeout(side)}
+              disabled={team.timeouts <= 0}
+              className="min-h-[2.25rem] flex-1 rounded-lg bg-slate-800 px-1 text-[10px] font-bold uppercase text-slate-200 disabled:opacity-40"
+            >
+              {t('use')}
+            </button>
+            <span className="clock-num text-center text-xl font-bold text-sky-300">
+              {team.timeouts}
+            </span>
+            <button
+              type="button"
+              onClick={() => restoreTimeout(side)}
+              className="min-h-[2.25rem] min-w-[2.25rem] rounded-lg bg-slate-800 text-base font-bold text-slate-200"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function TeamPanel({
+  side,
+  autoScoreSound,
+}: {
+  side: TeamSide;
+  autoScoreSound: boolean;
+}) {
+  const { t } = useTranslation();
+  const team = useGameStore((state) => state[side]);
+  const teamName = useGameStore((state) => state.teamNames[side]);
+  const teamColor = useGameStore((state) => state.teamColors[side]);
+  const possession = useGameStore((state) => state.possession);
+  const addScore = useGameStore((state) => state.addScore);
+  const correctScore = useGameStore((state) => state.correctScore);
+  const setPossession = useGameStore((state) => state.setPossession);
+
+  const handleAddScore = (points: number) => {
+    addScore(side, points);
+    if (autoScoreSound && points > 0) {
+      audioEngine.play('score');
+    }
+  };
+
+  const hasPossession = possession === side;
+  const arrow = side === 'home' ? '◀' : '▶';
+
+  return (
+    <section className="flex min-h-0 min-w-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/70 p-1.5 sm:p-2">
+      <div
+        className="rounded-xl border bg-slate-950/60 px-2 py-1.5 text-center"
+        style={{ borderColor: teamColor }}
+      >
+        <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-widest">
+          <span className="min-w-0 truncate" style={{ color: teamColor }}>
+            {teamName || '—'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setPossession(side)}
+            className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold tracking-wider transition-colors ${
+              hasPossession
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : 'bg-slate-800 text-slate-500 hover:text-slate-300'
+            }`}
+          >
+            {hasPossession ? `${arrow} ${t('ball')}` : t('ball')}
+          </button>
+        </div>
+        <div
+          className="clock-num font-black leading-none"
+          style={{
+            color: teamColor,
+            fontSize: 'clamp(3rem, 13vh, 9rem)',
+          }}
+        >
+          {team.score}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-4 gap-1.5">
+        <ScoreButton tone="one" onClick={() => handleAddScore(1)}>
+          +1
+        </ScoreButton>
+        <ScoreButton tone="two" onClick={() => handleAddScore(2)}>
+          +2
+        </ScoreButton>
+        <ScoreButton tone="three" onClick={() => handleAddScore(3)}>
+          +3
+        </ScoreButton>
+        <ScoreButton tone="minus" onClick={() => correctScore(side)}>
+          −1
+        </ScoreButton>
+      </div>
+
+      <TeamStats side={side} />
+    </section>
   );
 }
 
@@ -218,7 +367,7 @@ function Soundboard({
               key={item.name}
               type="button"
               onClick={() => audioEngine.play(item.name)}
-              className={`flex min-h-[3.25rem] flex-col items-center justify-center gap-1 rounded-xl border px-3 py-4 text-center transition-colors ${
+              className={`flex min-h-[3rem] flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center transition-colors ${
                 highlighted
                   ? 'animate-pulse border-amber-400 bg-amber-400/15 text-amber-300 ring-2 ring-amber-400/60'
                   : 'border-slate-800 bg-slate-950/60 text-slate-300 hover:border-slate-700 hover:text-slate-100'
@@ -240,7 +389,7 @@ function Soundboard({
             key={sound.id}
             type="button"
             onClick={() => audioEngine.playCustomSound(sound.id)}
-            className={`flex min-h-[3.25rem] flex-col items-center justify-center gap-1 rounded-xl border px-3 py-4 text-center transition-colors ${soundColorButton(
+            className={`flex min-h-[3rem] flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-center transition-colors ${soundColorButton(
               sound.color,
             )}`}
           >
@@ -257,160 +406,7 @@ function Soundboard({
   );
 }
 
-function TeamPanel({ side, autoScoreSound }: { side: TeamSide; autoScoreSound: boolean }) {
-  const { t } = useTranslation();
-  const team = useGameStore((state) => state[side]);
-  const teamName = useGameStore((state) => state.teamNames[side]);
-  const teamColor = useGameStore((state) => state.teamColors[side]);
-  const foulBonusLimit = useGameStore((state) => state.foulBonusLimit);
-  const possession = useGameStore((state) => state.possession);
-  const addScore = useGameStore((state) => state.addScore);
-  const correctScore = useGameStore((state) => state.correctScore);
-
-  const handleAddScore = (points: number) => {
-    addScore(side, points);
-    if (autoScoreSound && (points === 2 || points === 3)) {
-      audioEngine.play('score');
-    }
-  };
-  const addTeamFoul = useGameStore((state) => state.addTeamFoul);
-  const removeTeamFoul = useGameStore((state) => state.removeTeamFoul);
-  const useTimeout = useGameStore((state) => state.useTimeout);
-  const restoreTimeout = useGameStore((state) => state.restoreTimeout);
-  const setPossession = useGameStore((state) => state.setPossession);
-
-  const hasPossession = possession === side;
-  const bonus = team.fouls >= foulBonusLimit;
-  const arrow = side === 'home' ? '◀' : '▶';
-  const foulSlots = Math.max(foulBonusLimit, team.fouls);
-
-  return (
-    <div className="flex h-full min-w-0 flex-col gap-3">
-      <div
-        className="rounded-xl border bg-slate-950/60 px-4 py-3 text-center"
-        style={{ borderColor: teamColor }}
-      >
-        <div className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-widest">
-          <span className="truncate" style={{ color: teamColor }}>
-            {teamName || '—'}
-          </span>
-          <button
-            type="button"
-            onClick={() => setPossession(side)}
-            className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider transition-colors ${
-              hasPossession
-                ? 'bg-emerald-500/20 text-emerald-300'
-                : 'bg-slate-800 text-slate-500 hover:text-slate-300'
-            }`}
-          >
-            {hasPossession ? `${arrow} ${t('ball')}` : t('ball')}
-          </button>
-        </div>
-        <div
-          className="clock-num mt-1 text-7xl font-bold leading-none"
-          style={{ color: teamColor }}
-        >
-          {team.score}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-4 gap-2">
-        <ScoreButton tone="one" onClick={() => handleAddScore(1)}>
-          +1
-        </ScoreButton>
-        <ScoreButton tone="two" onClick={() => handleAddScore(2)}>
-          +2
-        </ScoreButton>
-        <ScoreButton tone="three" onClick={() => handleAddScore(3)}>
-          +3
-        </ScoreButton>
-        <ScoreButton tone="minus" onClick={() => correctScore(side)}>
-          −1
-        </ScoreButton>
-      </div>
-
-      <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-widest text-slate-500">
-            {t('teamFoul')}
-          </span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider ${
-              bonus ? 'bg-red-500/20 text-red-300' : 'bg-slate-800 text-slate-400'
-            }`}
-          >
-            {bonus
-              ? t('bonusPenalty')
-              : t('foulLimit', { limit: foulBonusLimit })}
-          </span>
-        </div>
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => removeTeamFoul(side)}
-            className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-sm font-bold text-slate-400 transition-colors hover:border-slate-700 hover:text-slate-200"
-          >
-            −
-          </button>
-          <span
-            className={`clock-num text-3xl font-bold leading-none ${
-              bonus ? 'text-red-400' : 'text-slate-200'
-            }`}
-          >
-            {team.fouls}
-          </span>
-          <button
-            type="button"
-            onClick={() => addTeamFoul(side)}
-            className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-sm font-bold text-slate-300 transition-colors hover:border-slate-700 hover:text-slate-100"
-          >
-            {t('foulAdd')}
-          </button>
-        </div>
-        <div className="mt-2 flex gap-1">
-          {Array.from({ length: foulSlots }).map((_, index) => (
-            <span
-              key={index}
-              className={`h-2 flex-1 rounded-full ${
-                index < team.fouls
-                  ? bonus
-                    ? 'bg-red-500'
-                    : 'bg-amber-400'
-                  : 'bg-slate-800'
-              }`}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-widest text-slate-500">
-            {t('timeout')}
-          </span>
-          <span className="clock-num text-lg font-bold leading-none text-sky-300">
-            {team.timeouts}
-          </span>
-        </div>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <ControlButton
-            onClick={() => useTimeout(side)}
-            disabled={team.timeouts <= 0}
-            className="py-2"
-          >
-            {t('use')}
-          </ControlButton>
-          <ControlButton
-            onClick={() => restoreTimeout(side)}
-            className="py-2"
-          >
-            +1
-          </ControlButton>
-        </div>
-      </div>
-    </div>
-  );
-}
+type Drawer = 'soundboard' | 'controls' | 'log' | null;
 
 export default function App() {
   const { t, language, setLanguage } = useTranslation();
@@ -461,10 +457,13 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [displaySyncOpen, setDisplaySyncOpen] = useState(false);
+  const [drawer, setDrawer] = useState<Drawer>(null);
   const prevGameClockRef = useRef(gameClock);
   const prevShotClockRef = useRef(shotClock);
   const prevCueClockRef = useRef(gameClock);
   const prevGameRunningRef = useRef(isGameClockRunning);
+  const autoScoreSoundRef = useRef(autoScoreSound);
+  autoScoreSoundRef.current = autoScoreSound;
 
   const refreshSounds = useCallback(async () => {
     const [storedCustom, storedBuiltin] = await Promise.all([
@@ -552,9 +551,11 @@ export default function App() {
             break;
           case 'homeAddScore':
             state.addScore('home', 1);
+            if (autoScoreSoundRef.current) audioEngine.play('score');
             break;
           case 'awayAddScore':
             state.addScore('away', 1);
+            if (autoScoreSoundRef.current) audioEngine.play('score');
             break;
           case 'nextPeriod':
             state.nextPeriod();
@@ -620,19 +621,19 @@ export default function App() {
         ? t('secondHalf')
         : t('overtime');
 
+  const toggleDrawer = (next: Exclude<Drawer, null>) =>
+    setDrawer((current) => (current === next ? null : next));
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-3 py-2.5 sm:px-4 sm:py-3">
-        <h1 className="min-w-0 truncate text-sm font-bold uppercase tracking-wider text-slate-200">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-950">
+      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-2 py-1.5 sm:px-3">
+        <h1 className="min-w-0 truncate text-xs font-bold uppercase tracking-wider text-slate-200">
           {t('appTitle')}
         </h1>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <span className="hidden text-xs text-slate-500 xl:inline">
-            {t('milestone')}
-          </span>
+        <div className="flex shrink-0 items-center gap-1.5">
           {wakeLock === 'active' ? (
             <span
-              className="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-300 md:inline-flex"
+              className="hidden items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-emerald-300 md:inline-flex"
               title={t('wakeLockActive')}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -643,7 +644,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setLanguage('id')}
-              className={`min-h-[2.25rem] px-2.5 py-1 text-xs font-bold transition-colors ${
+              className={`min-h-[2rem] px-2 py-1 text-[11px] font-bold transition-colors ${
                 language === 'id'
                   ? 'bg-amber-400/15 text-amber-300'
                   : 'bg-slate-950/60 text-slate-400 hover:text-slate-200'
@@ -655,7 +656,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setLanguage('en')}
-              className={`min-h-[2.25rem] border-l border-slate-700 px-2.5 py-1 text-xs font-bold transition-colors ${
+              className={`min-h-[2rem] border-l border-slate-700 px-2 py-1 text-[11px] font-bold transition-colors ${
                 language === 'en'
                   ? 'bg-amber-400/15 text-amber-300'
                   : 'bg-slate-950/60 text-slate-400 hover:text-slate-200'
@@ -668,264 +669,332 @@ export default function App() {
           <button
             type="button"
             onClick={() => setDisplaySyncOpen(true)}
-            className="min-h-[2.25rem] whitespace-nowrap rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 transition-colors hover:border-emerald-400 hover:text-emerald-200"
+            className="min-h-[2rem] whitespace-nowrap rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-2 py-1 text-[11px] font-semibold text-emerald-300 transition-colors hover:border-emerald-400 hover:text-emerald-200"
           >
-            ▦ {t('displaySync')}
+            ▦ <span className="hidden sm:inline">{t('displaySync')}</span>
           </button>
           <button
             type="button"
             onClick={() => setHistoryOpen(true)}
-            className="min-h-[2.25rem] whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-1 text-xs font-semibold text-slate-300 transition-colors hover:border-slate-600 hover:text-slate-100"
+            className="min-h-[2rem] whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950/60 px-2 py-1 text-[11px] font-semibold text-slate-300 transition-colors hover:border-slate-600 hover:text-slate-100"
           >
-            ▤ {t('history')}
+            ▤ <span className="hidden sm:inline">{t('history')}</span>
           </button>
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="min-h-[2.25rem] whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-1 text-xs font-semibold text-slate-300 transition-colors hover:border-slate-600 hover:text-slate-100"
+            className="min-h-[2rem] whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950/60 px-2 py-1 text-[11px] font-semibold text-slate-300 transition-colors hover:border-slate-600 hover:text-slate-100"
           >
-            ⚙ {t('settings')}
+            ⚙ <span className="hidden sm:inline">{t('settings')}</span>
           </button>
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col gap-3 p-2 sm:p-3">
-        <div className="grid min-h-0 grid-cols-1 gap-3 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
-          <Zone title={t('homeZone')}>
-            <TeamPanel side="home" autoScoreSound={autoScoreSound} />
-          </Zone>
+      <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] gap-1.5 p-1.5 sm:gap-2 sm:p-2">
+        <TeamPanel side="home" autoScoreSound={autoScoreSound} />
 
-          <Zone title={t('centerZone')}>
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-center">
-              <div className="text-xs font-semibold uppercase tracking-widest text-slate-500">
-                {t('gameClock')}
-              </div>
-              <div
-                className={`clock-num text-6xl font-bold leading-none sm:text-7xl ${
-                  gameClock <= 0
-                    ? 'text-red-500'
-                    : gameClock < 60
-                      ? 'text-amber-400'
-                      : 'text-slate-100'
+        <section className="flex min-h-0 min-w-0 flex-col gap-1.5 rounded-2xl border border-slate-800 bg-slate-900/70 p-1.5 sm:gap-2 sm:p-2">
+          <div className="flex items-center justify-between gap-1 rounded-xl border border-slate-800 bg-slate-950/60 px-2 py-1">
+            <div className="flex items-baseline gap-1.5">
+              <span className="clock-num text-2xl font-black leading-none text-amber-300">
+                {periodLabel(period, regulationQuarters)}
+              </span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                {halfLabel}
+              </span>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-[9px] font-semibold uppercase tracking-wider text-slate-500">
+                {t('possession')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPossession('home')}
+                className={`min-h-[1.75rem] rounded-lg border px-1.5 text-[10px] font-bold ${
+                  possession === 'home'
+                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                    : 'border-slate-800 bg-slate-900 text-slate-400'
                 }`}
               >
-                {gameClockDisplay}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-3 text-center">
-              <div className="flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-widest text-slate-500">
-                {t('shotClock')}
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] ${
-                    syncShotClock
-                      ? 'bg-emerald-500/15 text-emerald-400'
-                      : 'bg-slate-800 text-slate-400'
-                  }`}
-                >
-                  {syncShotClock ? t('auto') : t('manual')}
-                </span>
-              </div>
-              <div
-                className={`clock-num text-4xl font-bold leading-none sm:text-5xl ${
-                  shotClock <= 0
-                    ? 'text-red-500'
-                    : shotClock <= 5
-                      ? 'text-red-400'
-                      : 'text-amber-400'
+                ◀
+              </button>
+              <button
+                type="button"
+                onClick={() => setPossession('away')}
+                className={`min-h-[1.75rem] rounded-lg border px-1.5 text-[10px] font-bold ${
+                  possession === 'away'
+                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                    : 'border-slate-800 bg-slate-900 text-slate-400'
                 }`}
               >
-                {shotClockDisplay}
-              </div>
+                ▶
+              </button>
             </div>
+          </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-center">
-                <div className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                  {t('quarter')}
-                </div>
-                <div className="clock-num text-3xl font-bold leading-none text-amber-300">
-                  {periodLabel(period, regulationQuarters)}
-                </div>
-                <div className="mt-1 text-[11px] text-slate-500">{halfLabel}</div>
-              </div>
-
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2">
-                <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                  <span>{t('possession')}</span>
-                  <span className="text-emerald-300">
-                    {possession === 'home'
-                      ? `◀ ${t('left')}`
-                      : possession === 'away'
-                        ? `${t('right')} ▶`
-                        : '—'}
-                  </span>
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <ControlButton
-                    onClick={() => setPossession('home')}
-                    active={possession === 'home'}
-                    className="px-2 py-2 text-xs"
-                  >
-                    ◀ {t('left')}
-                  </ControlButton>
-                  <ControlButton
-                    onClick={() => setPossession('away')}
-                    active={possession === 'away'}
-                    className="px-2 py-2 text-xs"
-                  >
-                    {t('right')} ▶
-                  </ControlButton>
-                </div>
-              </div>
+          <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-2 py-1 text-center">
+            <div className="text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+              {t('gameClock')}
             </div>
+            <div
+              className={`clock-num font-black leading-none ${
+                gameClock <= 0
+                  ? 'text-red-500'
+                  : gameClock < 60
+                    ? 'text-amber-400'
+                    : 'text-slate-100'
+              }`}
+              style={{ fontSize: 'clamp(2.75rem, 12vh, 8rem)' }}
+            >
+              {gameClockDisplay}
+            </div>
+          </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <ControlButton onClick={toggleGameClock} active={isGameClockRunning}>
-                {isGameClockRunning ? t('pause') : t('start')}
-              </ControlButton>
-              <ControlButton
-                onClick={() =>
-                  resetGameClock(
-                    (period > regulationQuarters
-                      ? overtimeMinutes
-                      : quarterMinutes) * 60,
-                  )
-                }
+          <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-2 py-1 text-center">
+            <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-widest text-slate-500">
+              <span>{t('shotClock')}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[9px] ${
+                  syncShotClock
+                    ? 'bg-emerald-500/15 text-emerald-400'
+                    : 'bg-slate-800 text-slate-400'
+                }`}
               >
-                {t('resetGameClock')}
-              </ControlButton>
-              <ControlButton
-                onClick={() => setSyncShotClock(!syncShotClock)}
-                active={syncShotClock}
-              >
-                {t('sync')} {syncShotClock ? t('on') : t('off')}
-              </ControlButton>
-              <ControlButton onClick={toggleShotClock} active={isShotClockRunning}>
-                {isShotClockRunning ? t('pauseSC') : t('startSC')}
-              </ControlButton>
-              <ControlButton onClick={() => resetShotClock(SHOT_CLOCK_LONG)}>
-                {t('reset24')}
-              </ControlButton>
-              <ControlButton onClick={() => resetShotClock(SHOT_CLOCK_SHORT)}>
-                {t('reset14')}
-              </ControlButton>
+                {syncShotClock ? t('auto') : t('manual')}
+              </span>
             </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <ControlButton onClick={previousPeriod} disabled={period <= 1}>
-                {t('previousQuarter')}
-              </ControlButton>
-              <ControlButton onClick={nextPeriod} active>
-                {t('nextQuarter')}
-              </ControlButton>
+            <div
+              className={`clock-num font-black leading-none ${
+                shotClock <= 0
+                  ? 'text-red-500'
+                  : shotClock <= 5
+                    ? 'text-red-400'
+                    : 'text-amber-400'
+              }`}
+              style={{ fontSize: 'clamp(2.25rem, 9vh, 6rem)' }}
+            >
+              {shotClockDisplay}
             </div>
-          </Zone>
+          </div>
 
-          <Zone title={t('awayZone')}>
-            <TeamPanel side="away" autoScoreSound={autoScoreSound} />
-          </Zone>
-        </div>
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+            <ControlButton
+              onClick={toggleGameClock}
+              active={isGameClockRunning}
+              className="col-span-2 min-h-[3.5rem] text-lg"
+            >
+              {isGameClockRunning ? `‖ ${t('pause')}` : `▶ ${t('start')}`}
+            </ControlButton>
+            <ControlButton
+              onClick={() => resetShotClock(SHOT_CLOCK_LONG)}
+              className="min-h-[3.25rem] text-lg"
+            >
+              {t('reset24')}
+            </ControlButton>
+            <ControlButton
+              onClick={() => resetShotClock(SHOT_CLOCK_SHORT)}
+              className="min-h-[3.25rem] text-lg"
+            >
+              {t('reset14')}
+            </ControlButton>
+            <ControlButton
+              onClick={toggleShotClock}
+              active={isShotClockRunning}
+              className="min-h-[3.25rem] text-lg"
+            >
+              {isShotClockRunning ? t('pauseSC') : t('startSC')}
+            </ControlButton>
+            <ControlButton
+              onClick={() => setSyncShotClock(!syncShotClock)}
+              active={syncShotClock}
+              className="min-h-[2.75rem]"
+            >
+              {t('sync')} {syncShotClock ? t('on') : t('off')}
+            </ControlButton>
+          </div>
 
-        <Zone title={t('soundboardZone')} className="shrink-0">
-          <Soundboard
-            smartTrigger={smartTrigger}
-            autoCue={autoCue}
-            onToggleAutoCue={() => setAutoCue((value) => !value)}
-            autoScoreSound={autoScoreSound}
-            onToggleAutoScoreSound={() => setAutoScoreSound((value) => !value)}
-            customSounds={customSounds.filter((sound) => !sound.hidden)}
-            hiddenBuiltinSounds={hiddenBuiltinSounds}
-            onOpenManager={() => setManagerOpen(true)}
-          />
-        </Zone>
-
-        <Zone title={t('matchControls')} className="shrink-0">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
             <ControlButton onClick={previousPeriod} disabled={period <= 1}>
-              {t('previousQuarter')}
+              ◀
+            </ControlButton>
+            <ControlButton
+              onClick={() =>
+                resetGameClock(
+                  (period > regulationQuarters
+                    ? overtimeMinutes
+                    : quarterMinutes) * 60,
+                )
+              }
+            >
+              {t('resetGameClock')}
             </ControlButton>
             <ControlButton onClick={nextPeriod} active>
-              {t('nextQuarter')}
+              {t('nextQuarter')} ▶
             </ControlButton>
-            <ControlButton onClick={undoLastAction} disabled={!canUndo}>
-              ↩ {t('undo')}
-            </ControlButton>
-            <ControlButton onClick={resetTeamFouls}>{t('resetFoul')}</ControlButton>
-            <ControlButton onClick={resetGame}>{t('resetGame')}</ControlButton>
           </div>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-            <NumberField
-              label={t('foulBonusLimit')}
-              value={foulBonusLimit}
-              min={1}
-              onChange={setFoulBonusLimit}
-            />
-            <NumberField
-              label={`${t('timeout')} ${t('firstHalf')}`}
-              value={timeoutsFirstHalf}
-              onChange={(value) => setTimeoutsConfig({ first: value })}
-            />
-            <NumberField
-              label={`${t('timeout')} ${t('secondHalf')}`}
-              value={timeoutsSecondHalf}
-              onChange={(value) => setTimeoutsConfig({ second: value })}
-            />
-            <NumberField
-              label={`${t('timeout')} OT`}
-              value={timeoutsOvertime}
-              onChange={(value) => setTimeoutsConfig({ overtime: value })}
-            />
-          </div>
-        </Zone>
+        </section>
 
-        <Zone
-          title={`${t('eventLog')} · ${t('eventsCount', { count: events.length })}`}
-          className="shrink-0"
-        >
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <ControlButton
-                onClick={undoLastAction}
-                disabled={!canUndo}
-                className="px-3 py-2 text-xs"
-              >
-                ↩ {t('undo')}
-              </ControlButton>
-              <ControlButton
-                onClick={clearEvents}
-                disabled={events.length === 0}
-                className="px-3 py-2 text-xs"
-              >
-                {t('clearEvents')}
-              </ControlButton>
-            </div>
-            {events.length === 0 ? (
-              <p className="text-xs text-slate-500">{t('eventLogEmpty')}</p>
-            ) : (
-              <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto pr-1">
-                {events
-                  .slice(-8)
-                  .reverse()
-                  .map((event) => (
-                    <li
-                      key={event.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-1.5 text-xs"
-                    >
-                      <span className="truncate text-slate-300">
-                        {describeEvent(event, teamNames, language)}
-                      </span>
-                      <span className="shrink-0 font-mono text-[11px] text-slate-500">
-                        {periodLabel(event.period, regulationQuarters)} ·{' '}
-                        {formatEventClock(event.gameClock)}
-                      </span>
-                    </li>
-                  ))}
-              </ul>
-            )}
-          </div>
-        </Zone>
+        <TeamPanel side="away" autoScoreSound={autoScoreSound} />
       </main>
+
+      <footer className="flex shrink-0 items-center gap-1.5 border-t border-slate-800 bg-slate-950 px-1.5 py-1.5 sm:px-2">
+        <button
+          type="button"
+          onClick={() => toggleDrawer('soundboard')}
+          className={`min-h-[2.25rem] rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+            drawer === 'soundboard'
+              ? 'border-amber-400 bg-amber-400/15 text-amber-300'
+              : 'border-slate-700 bg-slate-900 text-slate-300'
+          }`}
+        >
+          ♪ {t('soundboardZone')} {drawer === 'soundboard' ? '▾' : '▸'}
+        </button>
+        <button
+          type="button"
+          onClick={() => toggleDrawer('controls')}
+          className={`min-h-[2.25rem] rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+            drawer === 'controls'
+              ? 'border-amber-400 bg-amber-400/15 text-amber-300'
+              : 'border-slate-700 bg-slate-900 text-slate-300'
+          }`}
+        >
+          ⚙ {t('matchControls')} {drawer === 'controls' ? '▾' : '▸'}
+        </button>
+        <button
+          type="button"
+          onClick={() => toggleDrawer('log')}
+          className={`min-h-[2.25rem] rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+            drawer === 'log'
+              ? 'border-amber-400 bg-amber-400/15 text-amber-300'
+              : 'border-slate-700 bg-slate-900 text-slate-300'
+          }`}
+        >
+          ▤ {t('eventLog')} {drawer === 'log' ? '▾' : '▸'}
+        </button>
+        <div className="ml-auto flex items-center gap-1.5">
+          <ControlButton
+            onClick={undoLastAction}
+            disabled={!canUndo}
+            className="min-h-[2.25rem] px-2.5 py-1 text-[11px]"
+          >
+            ↩ {t('undo')}
+          </ControlButton>
+          <ControlButton
+            onClick={resetGame}
+            className="min-h-[2.25rem] px-2.5 py-1 text-[11px]"
+          >
+            {t('resetGame')}
+          </ControlButton>
+        </div>
+      </footer>
+
+      {drawer ? (
+        <div className="max-h-[42dvh] shrink-0 overflow-y-auto border-t border-slate-800 bg-slate-950 p-2">
+          {drawer === 'soundboard' ? (
+            <Soundboard
+              smartTrigger={smartTrigger}
+              autoCue={autoCue}
+              onToggleAutoCue={() => setAutoCue((value) => !value)}
+              autoScoreSound={autoScoreSound}
+              onToggleAutoScoreSound={() => setAutoScoreSound((value) => !value)}
+              customSounds={customSounds.filter((sound) => !sound.hidden)}
+              hiddenBuiltinSounds={hiddenBuiltinSounds}
+              onOpenManager={() => setManagerOpen(true)}
+            />
+          ) : null}
+
+          {drawer === 'controls' ? (
+            <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <NumberField
+                  label={t('foulBonusLimit')}
+                  value={foulBonusLimit}
+                  min={1}
+                  onChange={setFoulBonusLimit}
+                />
+                <NumberField
+                  label={`${t('timeout')} ${t('firstHalf')}`}
+                  value={timeoutsFirstHalf}
+                  onChange={(value) => setTimeoutsConfig({ first: value })}
+                />
+                <NumberField
+                  label={`${t('timeout')} ${t('secondHalf')}`}
+                  value={timeoutsSecondHalf}
+                  onChange={(value) => setTimeoutsConfig({ second: value })}
+                />
+                <NumberField
+                  label={`${t('timeout')} OT`}
+                  value={timeoutsOvertime}
+                  onChange={(value) => setTimeoutsConfig({ overtime: value })}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <ControlButton onClick={previousPeriod} disabled={period <= 1}>
+                  {t('previousQuarter')}
+                </ControlButton>
+                <ControlButton onClick={nextPeriod} active>
+                  {t('nextQuarter')}
+                </ControlButton>
+                <ControlButton onClick={resetTeamFouls}>
+                  {t('resetFoul')}
+                </ControlButton>
+                <ControlButton onClick={undoLastAction} disabled={!canUndo}>
+                  ↩ {t('undo')}
+                </ControlButton>
+              </div>
+            </div>
+          ) : null}
+
+          {drawer === 'log' ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  {t('eventsCount', { count: events.length })}
+                </span>
+                <div className="flex gap-2">
+                  <ControlButton
+                    onClick={undoLastAction}
+                    disabled={!canUndo}
+                    className="px-3 py-1 text-xs"
+                  >
+                    ↩ {t('undo')}
+                  </ControlButton>
+                  <ControlButton
+                    onClick={clearEvents}
+                    disabled={events.length === 0}
+                    className="px-3 py-1 text-xs"
+                  >
+                    {t('clearEvents')}
+                  </ControlButton>
+                </div>
+              </div>
+              {events.length === 0 ? (
+                <p className="text-xs text-slate-500">{t('eventLogEmpty')}</p>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {events
+                    .slice(-30)
+                    .reverse()
+                    .map((event) => (
+                      <li
+                        key={event.id}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-1.5 text-xs"
+                      >
+                        <span className="truncate text-slate-300">
+                          {describeEvent(event, teamNames, language)}
+                        </span>
+                        <span className="shrink-0 font-mono text-[11px] text-slate-500">
+                          {periodLabel(event.period, regulationQuarters)} ·{' '}
+                          {formatEventClock(event.gameClock)}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {managerOpen ? (
         <CustomSoundboardManager

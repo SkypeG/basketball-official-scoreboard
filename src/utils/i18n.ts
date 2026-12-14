@@ -187,20 +187,25 @@ export const translations = {
     en: 'Show the score on a projector or another device in real-time.',
   },
   displayLink: { id: 'Link Display', en: 'Display Link' },
+  roomCode: { id: 'Kode Room P2P', en: 'P2P Room Code' },
   copyLink: { id: 'Salin Link', en: 'Copy Link' },
   copied: { id: 'Tersalin!', en: 'Copied!' },
   openDisplay: { id: 'Buka Display', en: 'Open Display' },
   scanHint: {
-    id: 'Pindai QR dengan tablet/HP yang terhubung ke Wi-Fi yang sama.',
-    en: 'Scan the QR with a tablet/phone on the same Wi-Fi network.',
+    id: 'Pindai QR dengan laptop proyektor / perangkat lain yang terhubung internet.',
+    en: 'Scan the QR with the projector laptop / another device connected to the internet.',
   },
   sameDeviceHint: {
-    id: 'Perangkat ini: tombol Buka Display memakai BroadcastChannel (Extended Display).',
-    en: 'This device: the Open Display button uses BroadcastChannel (Extended Display).',
+    id: 'Satu perangkat: tombol Buka Display memakai BroadcastChannel (Extended Display).',
+    en: 'Same device: the Open Display button uses BroadcastChannel (Extended Display).',
   },
-  lanHint: {
-    id: 'Perangkat lain di LAN: link/QR tersambung lewat WebSocket real-time dengan auto-reconnect.',
-    en: 'Other devices on the LAN: the link/QR connects over real-time WebSocket with auto-reconnect.',
+  p2pHint: {
+    id: 'Lintas perangkat: koneksi P2P WebRTC (PeerJS) langsung, otomatis reconnect, tanpa server sendiri — berjalan di Vercel.',
+    en: 'Cross-device: direct P2P WebRTC (PeerJS), auto-reconnect, no self-hosted server — runs on Vercel.',
+  },
+  p2pRoomHint: {
+    id: 'Pastikan operator dan display tetap online. Skor, timer, shot clock, foul, dan quarter tersinkron instan.',
+    en: 'Keep both operator and display online. Score, timer, shot clock, fouls, and quarter sync instantly.',
   },
   displayStatus: { id: 'Status:', en: 'Status:' },
   live: { id: 'LIVE', en: 'LIVE' },

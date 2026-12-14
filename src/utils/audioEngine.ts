@@ -825,5 +825,5 @@ export const SOUND_LABELS: Record<SoundName, string> = {
   defenseBeat: 'Defense Beat',
   refereeWhistle: 'Referee Whistle',
   crowdCheer: 'Crowd Cheer',
-  score: 'Score (+2 / +3)',
+  score: 'Score (+1 / +2 / +3)',
 };
