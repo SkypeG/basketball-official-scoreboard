@@ -3,7 +3,7 @@ const CACHE_VERSION = 'v1';
 const CORE_CACHE = `bos-core-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `bos-runtime-${CACHE_VERSION}`;
 
-const PRECACHE_MANIFEST = ["/","/index.html","/assets/index-CWhirHQ5.css","/assets/index-DNxwCmlU.js","/icons/apple-touch-icon.png","/icons/favicon-32.png","/icons/icon-192.png","/icons/icon-512.png","/icons/icon-maskable-512.png","/icons/icon.svg","/manifest.json","/sounds/Charge SFX.mp3","/sounds/Defense.mp3","/sounds/Official NBA Horn SFX - Rambie.mp3","/sounds/SHOT CLOCK SOUND EFFECT HD 🏀 (NO COPYRIGHT) - SOUND EFFECTS HD.mp3","/sounds/Score.mp3"];
+const PRECACHE_MANIFEST = ["/","/index.html","/assets/index-D79VQwCF.js","/assets/index-DYWI1FP7.css","/icons/apple-touch-icon.png","/icons/favicon-32.png","/icons/icon-192.png","/icons/icon-512.png","/icons/icon-maskable-512.png","/icons/icon.svg","/manifest.json","/sounds/Charge SFX.mp3","/sounds/Defense.mp3","/sounds/Official NBA Horn SFX - Rambie.mp3","/sounds/SHOT CLOCK SOUND EFFECT HD 🏀 (NO COPYRIGHT) - SOUND EFFECTS HD.mp3","/sounds/Score.mp3"];
 const PRECACHE_ASSETS = Array.isArray(PRECACHE_MANIFEST)
   ? PRECACHE_MANIFEST
   : ['/', '/index.html', '/manifest.json'];

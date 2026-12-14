@@ -207,6 +207,32 @@ export const translations = {
     id: 'Pastikan operator dan display tetap online. Skor, timer, shot clock, foul, dan quarter tersinkron instan.',
     en: 'Keep both operator and display online. Score, timer, shot clock, fouls, and quarter sync instantly.',
   },
+  remoteTitle: {
+    id: 'Remote HP — Soundboard & Skor',
+    en: 'Phone Remote — Soundboard & Score',
+  },
+  remoteSubtitle: {
+    id: 'Kontrol skor, foul, timeout & suara dari HP. Audio diputar di tablet operator.',
+    en: 'Control score, fouls, timeouts & sounds from your phone. Audio plays on the operator tablet.',
+  },
+  remoteLink: { id: 'Link Remote HP', en: 'Phone Remote Link' },
+  remoteScanHint: {
+    id: 'Pindai QR ini dengan HP untuk membuka remote control.',
+    en: 'Scan this QR with your phone to open the remote control.',
+  },
+  remoteOpen: { id: 'Buka Remote HP', en: 'Open Phone Remote' },
+  remoteScoreBoard: { id: 'Papan Skor', en: 'Scoreboard' },
+  remoteClockControls: { id: 'Timer & Shot Clock', en: 'Timer & Shot Clock' },
+  remoteSoundboard: { id: 'Soundboard', en: 'Soundboard' },
+  remoteSoundboardHint: {
+    id: 'Suara diputar di tablet operator, menyatu dengan Spotify.',
+    en: 'Sounds play on the operator tablet, blended with Spotify.',
+  },
+  remoteAutoScore: { id: 'Auto Skor', en: 'Auto Score' },
+  remoteWaiting: {
+    id: 'Menunggu tablet operator…',
+    en: 'Waiting for the operator tablet…',
+  },
   displayStatus: { id: 'Status:', en: 'Status:' },
   live: { id: 'LIVE', en: 'LIVE' },
   waitingOperator: {

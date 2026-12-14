@@ -101,12 +101,26 @@ export default function DisplayView() {
   const regulationQuarters = useGameStore((state) => state.regulationQuarters);
   const homeColor = useGameStore((state) => state.teamColors.home);
   const awayColor = useGameStore((state) => state.teamColors.away);
+  const homeScore = useGameStore((state) => state.home.score);
+  const awayScore = useGameStore((state) => state.away.score);
+  const homeName = useGameStore((state) => state.teamNames.home);
+  const awayName = useGameStore((state) => state.teamNames.away);
   const [status, setStatus] = useState<LiveStatus>('connecting');
+  const [shotFullscreen, setShotFullscreen] = useState(false);
 
   useEffect(() => {
     document.title = 'Display — Basketball Scoreboard';
     return startLiveDisplay(setStatus);
   }, []);
+
+  useEffect(() => {
+    if (!shotFullscreen) return;
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setShotFullscreen(false);
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [shotFullscreen]);
 
   const half = halfOf(period, regulationQuarters);
   const halfLabel =
@@ -115,6 +129,13 @@ export default function DisplayView() {
       : half === 'second'
         ? t('secondHalf')
         : t('overtime');
+
+  const shotClockColor =
+    shotClock <= 0
+      ? 'text-red-500'
+      : shotClock <= 5
+        ? 'text-red-400'
+        : 'text-amber-400';
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-slate-950 text-slate-100">
@@ -184,23 +205,25 @@ export default function DisplayView() {
             </div>
           </div>
 
-          <div className="text-center">
-            <div className="text-[0.6rem] font-semibold uppercase tracking-[0.35em] text-slate-500">
-              {t('shotClock')}
+          <button
+            type="button"
+            onClick={() => setShotFullscreen(true)}
+            className="group w-full rounded-2xl text-center transition-colors hover:bg-amber-400/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60"
+            title="Tap untuk Fullscreen Shot Clock"
+          >
+            <div className="flex items-center justify-center gap-2 text-[0.6rem] font-semibold uppercase tracking-[0.35em] text-slate-500">
+              <span>{t('shotClock')}</span>
+              <span className="text-[0.55rem] text-slate-600 opacity-0 transition-opacity group-hover:opacity-100">
+                ⛶
+              </span>
             </div>
             <div
-              className={`clock-num font-black leading-none ${
-                shotClock <= 0
-                  ? 'text-red-500'
-                  : shotClock <= 5
-                    ? 'text-red-400'
-                    : 'text-amber-400'
-              }`}
+              className={`clock-num font-black leading-none ${shotClockColor}`}
               style={{ fontSize: 'clamp(2.5rem, 6.5vw, 6.5rem)' }}
             >
               {formatShotClock(shotClock)}
             </div>
-          </div>
+          </button>
 
           <div className="text-[0.55rem] font-semibold uppercase tracking-[0.4em] text-slate-600">
             {halfLabel}
@@ -215,6 +238,85 @@ export default function DisplayView() {
         <span>·</span>
         <span>{halfLabel}</span>
       </footer>
+
+      {shotFullscreen ? (
+        <div
+          className="fixed inset-0 z-50 flex cursor-pointer flex-col overflow-hidden bg-slate-950 text-slate-100"
+          onClick={() => setShotFullscreen(false)}
+          role="button"
+          tabIndex={0}
+          aria-label={t('shotClock')}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              setShotFullscreen(false);
+            }
+          }}
+        >
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: `radial-gradient(circle at 8% 12%, ${homeColor}26, transparent 40%), radial-gradient(circle at 92% 12%, ${awayColor}26, transparent 40%)`,
+            }}
+          />
+
+          <div className="relative flex items-center justify-between gap-3 px-5 pt-3">
+            <div className="flex min-w-0 items-baseline gap-2">
+              <span
+                className="truncate text-[0.65rem] font-bold uppercase tracking-[0.3em]"
+                style={{ color: homeColor }}
+              >
+                {homeName}
+              </span>
+              <span className="clock-num text-2xl font-black text-slate-100 sm:text-3xl">
+                {homeScore}
+              </span>
+            </div>
+
+            <div className="flex shrink-0 flex-col items-center">
+              <span className="text-[0.5rem] font-semibold uppercase tracking-[0.3em] text-slate-500">
+                {t('gameClock')}
+              </span>
+              <span
+                className={`clock-num text-2xl font-bold leading-none sm:text-3xl ${
+                  gameClock <= 0 ? 'text-red-500' : 'text-slate-100'
+                }`}
+              >
+                {formatGameClock(gameClock)}
+              </span>
+            </div>
+
+            <div className="flex min-w-0 items-baseline justify-end gap-2">
+              <span className="clock-num text-2xl font-black text-slate-100 sm:text-3xl">
+                {awayScore}
+              </span>
+              <span
+                className="truncate text-[0.65rem] font-bold uppercase tracking-[0.3em]"
+                style={{ color: awayColor }}
+              >
+                {awayName}
+              </span>
+            </div>
+          </div>
+
+          <div className="relative flex min-h-0 flex-1 items-center justify-center">
+            <span
+              className={`clock-num font-black leading-none ${shotClockColor}`}
+              style={{ fontSize: 'min(64vh, 52vw)' }}
+            >
+              {formatShotClock(shotClock)}
+            </span>
+          </div>
+
+          <div className="relative flex items-center justify-center gap-3 px-5 pb-4 text-[0.55rem] font-semibold uppercase tracking-[0.35em] text-slate-600">
+            <span>{periodLabel(period, regulationQuarters)}</span>
+            <span>·</span>
+            <span>{halfLabel}</span>
+            <span>·</span>
+            <span>{t('shotClock')}</span>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

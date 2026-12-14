@@ -17,7 +17,7 @@ import CustomSoundboardManager from './components/CustomSoundboardManager';
 import SettingsModal from './components/SettingsModal';
 import MatchHistoryModal from './components/MatchHistoryModal';
 import DisplaySyncModal from './components/DisplaySyncModal';
-import { startLiveController } from './utils/liveSync';
+import { setRemoteCustomSounds, startLiveController } from './utils/liveSync';
 import {
   listBuiltinSounds,
   listCustomSounds,
@@ -507,6 +507,18 @@ export default function App() {
     return () => window.removeEventListener('pointerdown', unlock);
   }, []);
 
+  useEffect(() => {
+    setRemoteCustomSounds(
+      customSounds
+        .filter((sound) => !sound.hidden)
+        .map((sound) => ({
+          id: sound.id,
+          label: sound.label,
+          color: sound.color,
+        })),
+    );
+  }, [customSounds]);
+
   useEffect(() => startLiveController(), []);
 
   useEffect(() => {
@@ -625,7 +637,8 @@ export default function App() {
     setDrawer((current) => (current === next ? null : next));
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-slate-950">
+    <div className="min-h-screen overflow-y-auto bg-slate-950">
+      <div className="flex min-h-[100dvh] flex-col">
       <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-2 py-1.5 sm:px-3">
         <h1 className="min-w-0 truncate text-xs font-bold uppercase tracking-wider text-slate-200">
           {t('appTitle')}
@@ -887,9 +900,10 @@ export default function App() {
           </ControlButton>
         </div>
       </footer>
+      </div>
 
       {drawer ? (
-        <div className="max-h-[42dvh] shrink-0 overflow-y-auto border-t border-slate-800 bg-slate-950 p-2">
+        <div className="border-t border-slate-800 bg-slate-950 p-2 pb-6">
           {drawer === 'soundboard' ? (
             <Soundboard
               smartTrigger={smartTrigger}

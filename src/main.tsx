@@ -2,10 +2,12 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import DisplayView from './DisplayView';
+import RemoteView from './RemoteView';
 import './index.css';
 
-const isDisplayMode =
-  new URLSearchParams(window.location.search).get('mode') === 'display';
+const mode = new URLSearchParams(window.location.search).get('mode');
+const isDisplayMode = mode === 'display';
+const isRemoteMode = mode === 'remote';
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -19,6 +21,12 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {isDisplayMode ? <DisplayView /> : <App />}
+    {isDisplayMode ? (
+      <DisplayView />
+    ) : isRemoteMode ? (
+      <RemoteView />
+    ) : (
+      <App />
+    )}
   </React.StrictMode>,
 );
